@@ -10,13 +10,16 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { CAT_BREED_LIST } from '../cat/breeds';
-import type { CatBreedId, CatMood, CursorMode, StageTheme } from '../types';
+import { CURSOR_TOYS } from '../cat/cursorToys';
+import type { CatBreedId, CatMood, CursorMode, CursorToyId, StageTheme } from '../types';
 
 interface ControlDockProps {
   breedId: CatBreedId;
   onSelectBreed: (id: CatBreedId) => void;
   mode: CursorMode;
   onModeChange: (mode: CursorMode) => void;
+  cursorToy: CursorToyId;
+  onCursorToyChange: (toy: CursorToyId) => void;
   scale: number;
   onScaleChange: (scale: number) => void;
   theme: StageTheme;
@@ -46,6 +49,8 @@ export const ControlDock: React.FC<ControlDockProps> = ({
   onSelectBreed,
   mode,
   onModeChange,
+  cursorToy,
+  onCursorToyChange,
   scale,
   onScaleChange,
   theme,
@@ -141,6 +146,21 @@ export const ControlDock: React.FC<ControlDockProps> = ({
               title={`Theme: ${t}`}
               className={`theme-dot theme-dot-${t} ${theme === t ? 'is-active' : ''}`}
             />
+          ))}
+        </div>
+
+        <div className="breed-pills" role="group" aria-label="Cursor lure">
+          {CURSOR_TOYS.map((t) => (
+            <button
+              key={t.id}
+              type="button"
+              onClick={() => onCursorToyChange(t.id)}
+              title={t.tagline}
+              className={`breed-pill ${cursorToy === t.id ? 'is-active' : ''}`}
+            >
+              <span>{t.emoji}</span>
+              <span>{t.name}</span>
+            </button>
           ))}
         </div>
       </div>

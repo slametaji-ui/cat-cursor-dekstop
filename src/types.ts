@@ -11,6 +11,14 @@ export type CatMood =
 
 export type CursorMode = 'replace' | 'companion';
 
+export type CursorToyId =
+  | 'default'
+  | 'laser'
+  | 'feather'
+  | 'mouse'
+  | 'butterfly'
+  | 'fish';
+
 export type StageTheme = 'cream' | 'midnight' | 'mint';
 
 export type CatBreedId =
@@ -88,6 +96,7 @@ export interface DisplayBounds {
 export interface DesktopPrefs {
   breedId: CatBreedId;
   mode: CursorMode;
+  cursorToy: CursorToyId;
   scale: number;
   soundEnabled: boolean;
   volume: number;

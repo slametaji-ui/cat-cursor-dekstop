@@ -1,7 +1,7 @@
 {
   "name": "cat-cursor-playground",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Interactive 4-legged Cat Mouse Cursor Desktop Overlay for Windows",
   "author": "Cat Cursor Studio",
   "main": "electron/main.cjs",

@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { FileArchive, FileImage, FileText, Volume2 } from 'lucide-react';
 import { catAudio } from '../audio/catAudio';
 import { CAT_BREEDS } from '../cat/breeds';
+import { drawCursorToy } from '../cat/cursorToys';
 import {
   drawCat,
   drawFishTreat,
@@ -14,6 +15,7 @@ import type {
   CatBreedId,
   CatMood,
   CursorMode,
+  CursorToyId,
   DraggableCardData,
   FishTreat,
   Particle,
@@ -23,6 +25,7 @@ import type {
 interface PlaygroundStageProps {
   breedId: CatBreedId;
   mode: CursorMode;
+  cursorToy: CursorToyId;
   scale: number;
   theme: StageTheme;
   soundEnabled: boolean;
@@ -67,6 +70,7 @@ const INITIAL_CARDS: DraggableCardData[] = [
 export const PlaygroundStage: React.FC<PlaygroundStageProps> = ({
   breedId,
   mode,
+  cursorToy,
   scale,
   theme,
   soundEnabled,
@@ -85,8 +89,8 @@ export const PlaygroundStage: React.FC<PlaygroundStageProps> = ({
   const dragOffsetRef = useRef<{ dx: number; dy: number }>({ dx: 0, dy: 0 });
 
   // Latest props synced to animation loop via refs
-  const propsRef = useRef({ breedId, mode, scale, theme, soundEnabled });
-  propsRef.current = { breedId, mode, scale, theme, soundEnabled };
+  const propsRef = useRef({ breedId, mode, cursorToy, scale, theme, soundEnabled });
+  propsRef.current = { breedId, mode, cursorToy, scale, theme, soundEnabled };
 
   const onMoodChangeRef = useRef(onMoodChange);
   onMoodChangeRef.current = onMoodChange;
@@ -96,6 +100,9 @@ export const PlaygroundStage: React.FC<PlaygroundStageProps> = ({
     height: 600,
     pointerX: 480,
     pointerY: 300,
+    pointerVx: 0,
+    pointerVy: 0,
+    pointerTrail: [] as Array<{ x: number; y: number }>,
     prevPointerX: 480,
     prevPointerY: 300,
     pointerInside: false,
@@ -302,8 +309,13 @@ export const PlaygroundStage: React.FC<PlaygroundStageProps> = ({
 
       const sim = simRef.current;
       const { cat, yarn } = sim;
-      const { breedId: curBreedId, mode: curMode, scale: curScale, theme: curTheme } =
-        propsRef.current;
+      const {
+        breedId: curBreedId,
+        mode: curMode,
+        cursorToy: curToy,
+        scale: curScale,
+        theme: curTheme,
+      } = propsRef.current;
       const breed = CAT_BREEDS[curBreedId];
       const isDark = curTheme === 'midnight';
       const timeSec = now / 1000;
@@ -342,7 +354,8 @@ export const PlaygroundStage: React.FC<PlaygroundStageProps> = ({
         const dist = Math.hypot(dx, dy);
 
         if (dist > 14) {
-          const accel = Math.min(2800, dist * 16);
+          const laserBoost = curToy === 'laser' ? 1.35 : 1.0;
+          const accel = Math.min(3400, dist * 16 * laserBoost);
           cat.vx += (dx / dist) * accel * dt;
           cat.vy += (dy / dist) * accel * dt;
           sim.lastActivityAt = Math.max(sim.lastActivityAt, now - 500);
@@ -539,8 +552,8 @@ export const PlaygroundStage: React.FC<PlaygroundStageProps> = ({
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
           ctx.clearRect(0, 0, sim.width, sim.height);
 
-          // Draw faint target crosshair in replace mode so clicking precision stays crisp
-          if (curMode === 'replace' && sim.pointerInside) {
+          // Draw faint target crosshair in replace mode when using default cursor
+          if (curMode === 'replace' && curToy === 'default' && sim.pointerInside) {
             ctx.save();
             ctx.fillStyle = isDark ? 'rgba(255,255,255,0.45)' : 'rgba(15,23,42,0.35)';
             ctx.beginPath();
@@ -584,6 +597,21 @@ export const PlaygroundStage: React.FC<PlaygroundStageProps> = ({
           };
 
           drawCat(ctx, renderCat, isDark);
+
+          sim.pointerVx *= Math.exp(-10 * dt);
+          sim.pointerVy *= Math.exp(-10 * dt);
+          if (curToy !== 'default' && sim.pointerInside) {
+            drawCursorToy(ctx, {
+              toy: curToy,
+              x: sim.pointerX,
+              y: sim.pointerY,
+              vx: sim.pointerVx,
+              vy: sim.pointerVy,
+              time: timeSec,
+              trail: sim.pointerTrail,
+              isDark,
+            });
+          }
         }
       }
 
@@ -611,6 +639,10 @@ export const PlaygroundStage: React.FC<PlaygroundStageProps> = ({
     sim.prevPointerY = y;
     sim.pointerX = x;
     sim.pointerY = y;
+    sim.pointerVx = dx * 24;
+    sim.pointerVy = dy * 24;
+    sim.pointerTrail.push({ x, y });
+    if (sim.pointerTrail.length > 10) sim.pointerTrail.shift();
     sim.pointerInside = true;
     sim.lastActivityAt = performance.now();
 
@@ -772,7 +804,7 @@ export const PlaygroundStage: React.FC<PlaygroundStageProps> = ({
       onWheel={handleWheel}
       onContextMenu={(e) => e.preventDefault()}
       className={`playground-stage theme-${theme} ${
-        mode === 'replace' ? 'hide-native-cursor' : ''
+        mode === 'replace' || cursorToy !== 'default' ? 'hide-native-cursor' : ''
       }`}
     >
       {/* Subtle Top Instruction Chips */}

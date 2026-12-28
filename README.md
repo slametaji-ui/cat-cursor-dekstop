@@ -23,7 +23,8 @@ An interactive 4-legged animated cat companion that follows your mouse cursor, r
   - **Always-On-Top & Click-Through:** Transparent overlay sits above all Windows apps without blocking clicks.
   - **Multi-Monitor Support:** Spawns synchronized per-display overlay windows across multiple monitors (including negative coordinate displays and mixed DPI setups).
   - **Global Input Hook (`uiohook-napi`):** Reacts to mouse clicks and scroll wheel anywhere on Windows.
-  - **System Tray & Hotkey:** Press `Ctrl + Shift + C` to toggle visibility, or manage breeds, size (`0.6×`–`1.8×`), `60/30 FPS` power mode, and treats from the Windows System Tray.
+  - **Cursor Lures / Toys:** Turn your cursor into a **Red Laser Dot** (with shimmer trail & faster pounce speed), **Feather Wand**, **Toy Mouse**, **Fluttering Butterfly**, or **Dangling Fish Lure** in both Web Playground and Desktop Overlay.
+  - **System Tray & Hotkey:** Press `Ctrl + Shift + C` to toggle visibility, or manage breeds, cursor toys, size (`0.6×`–`1.8×`), `60/30 FPS` power mode, and treats from the Windows System Tray.
 - **Web Playground (`src/components/`)**
   - Interactive desk canvas with a physics-driven yarn ball, draggable desktop file cards, pitch-reactive **Meow Volume** slider, treat dropper, and 3 desk themes (`Cream`, `Midnight`, `Mint`).
 
@@ -103,7 +104,7 @@ npm run desktop
 npm run dist:win
 ```
 
-The generated NSIS Setup Wizard (`Cat-Cursor-Setup-1.0.0.exe`) and unpacked executable (`win-unpacked/Cat Cursor Desktop.exe`) will be placed in `release/`.
+The generated NSIS Setup Wizard (`Cat-Cursor-Setup-1.0.2.exe`) and unpacked executable (`win-unpacked/Cat Cursor Desktop.exe`) will be placed in `release/`.
 
 > **Note:** To regenerate the Windows icon and installer wizard banners, run:
 > ```powershell
@@ -127,5 +128,5 @@ The generated NSIS Setup Wizard (`Cat-Cursor-Setup-1.0.0.exe`) and unpacked exec
 
 ## 📄 Release Notes & License
 
-- See [CHANGELOG.md](CHANGELOG.md) for full release notes (`v1.0.1`, `v1.0.0`).
+- See [CHANGELOG.md](CHANGELOG.md) for full release notes (`v1.0.2`, `v1.0.1`, `v1.0.0`).
 - See [build/license.txt](build/license.txt) for license details.

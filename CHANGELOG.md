@@ -4,6 +4,22 @@ All notable changes to **Cat Cursor — Interactive Desktop Overlay & Web Playgr
 
 ---
 
+## [1.0.2] — 2026-12-28
+
+### Added
+- **Realistic Cursor Toys / Lures (`src/cat/cursorToys.ts`):** Added 6 selectable cursor modes across both the Web Playground and Windows Desktop Overlay (plus System Tray submenu):
+  - `Pointer` (standard cursor)
+  - `Red Laser Dot` (pulsing radial glow, motion trail, and 1.35× chase boost)
+  - `Feather Wand` (swaying colorful feathers on a dangling string)
+  - `Toy Mouse` (plush wind-up mouse that faces movement direction with wagging tail)
+  - `Butterfly` (animated flapping wings that hover around the pointer)
+  - `Fish Lure` (dangling orange fish toy)
+
+### Packaging
+- Built Windows NSIS installer `Cat-Cursor-Setup-1.0.2.exe` (`release/Cat-Cursor-Setup-1.0.2.exe`).
+
+---
+
 ## [1.0.1] — 2026-12-28
 
 ### Changed

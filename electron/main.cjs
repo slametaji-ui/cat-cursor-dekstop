@@ -21,6 +21,7 @@ try {
 const DEFAULT_PREFS = {
   breedId: 'tabby',
   mode: 'companion',
+  cursorToy: 'laser',
   scale: 1.0,
   soundEnabled: true,
   volume: 0.65,
@@ -229,7 +230,7 @@ function createSettingsWindow() {
 
   settingsWindow = new BrowserWindow({
     width: 450,
-    height: 650,
+    height: 740,
     minWidth: 400,
     minHeight: 540,
     title: 'Cat Cursor Desktop',
@@ -268,6 +269,15 @@ function rebuildTrayMenu() {
     ['snowball', 'Snowball'],
   ];
 
+  const toys = [
+    ['default', 'Normal Pointer'],
+    ['laser', 'Red Laser Dot'],
+    ['feather', 'Feather Wand'],
+    ['mouse', 'Toy Mouse'],
+    ['butterfly', 'Butterfly'],
+    ['fish', 'Fish Lure'],
+  ];
+
   const menu = Menu.buildFromTemplate([
     {
       label: 'Open Cat Cursor Settings',
@@ -285,6 +295,15 @@ function rebuildTrayMenu() {
         type: 'radio',
         checked: prefs.breedId === id,
         click: () => updatePrefs({ breedId: id }),
+      })),
+    },
+    {
+      label: 'Cursor Toy',
+      submenu: toys.map(([id, label]) => ({
+        label,
+        type: 'radio',
+        checked: prefs.cursorToy === id,
+        click: () => updatePrefs({ cursorToy: id }),
       })),
     },
     {
@@ -431,7 +450,8 @@ function stepGlobalSimulation() {
     const dy = targetY - simState.catY;
     const dist = Math.hypot(dx, dy);
     if (dist > 28) {
-      const accel = Math.min(2600, dist * 14);
+      const laserBoost = prefs.cursorToy === 'laser' ? 1.35 : 1.0;
+      const accel = Math.min(3400, dist * 14 * laserBoost);
       simState.catVx += (dx / dist) * accel * dt;
       simState.catVy += (dy / dist) * accel * dt;
     }

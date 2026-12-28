@@ -4,11 +4,12 @@ import { ControlDock } from './components/ControlDock';
 import { PlaygroundStage } from './components/PlaygroundStage';
 import { DesktopOverlay } from './desktop/DesktopOverlay';
 import { DesktopSettings } from './desktop/DesktopSettings';
-import type { CatBreedId, CatMood, CursorMode, StageTheme } from './types';
+import type { CatBreedId, CatMood, CursorMode, CursorToyId, StageTheme } from './types';
 
 function WebPlayground() {
   const [breedId, setBreedId] = useState<CatBreedId>('tabby');
   const [mode, setMode] = useState<CursorMode>('companion');
+  const [cursorToy, setCursorToy] = useState<CursorToyId>('laser');
   const [scale, setScale] = useState<number>(1.1);
   const [theme, setTheme] = useState<StageTheme>('cream');
   const [soundEnabled, setSoundEnabled] = useState<boolean>(true);
@@ -54,6 +55,7 @@ function WebPlayground() {
         <PlaygroundStage
           breedId={breedId}
           mode={mode}
+          cursorToy={cursorToy}
           scale={scale}
           theme={theme}
           soundEnabled={soundEnabled}
@@ -72,6 +74,8 @@ function WebPlayground() {
           onSelectBreed={setBreedId}
           mode={mode}
           onModeChange={setMode}
+          cursorToy={cursorToy}
+          onCursorToyChange={setCursorToy}
           scale={scale}
           onScaleChange={setScale}
           theme={theme}

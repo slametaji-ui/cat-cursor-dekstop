@@ -1,6 +1,7 @@
 import React, { useEffect, useRef } from 'react';
 import { catAudio } from '../audio/catAudio';
 import { CAT_BREEDS } from '../cat/breeds';
+import { drawCursorToy } from '../cat/cursorToys';
 import {
   drawCat,
   drawFishTreat,
@@ -12,6 +13,7 @@ import type { DesktopPrefs, DisplayBounds, FishTreat, Particle } from '../types'
 const DEFAULT_PREFS: DesktopPrefs = {
   breedId: 'tabby',
   mode: 'companion',
+  cursorToy: 'laser',
   scale: 1.0,
   soundEnabled: true,
   volume: 0.65,
@@ -49,6 +51,9 @@ export const DesktopOverlay: React.FC = () => {
     height: window.innerHeight,
     pointerX: window.innerWidth * 0.5,
     pointerY: window.innerHeight * 0.5,
+    pointerVx: 0,
+    pointerVy: 0,
+    pointerTrail: [] as Array<{ x: number; y: number }>,
     prevPointerX: window.innerWidth * 0.5,
     prevPointerY: window.innerHeight * 0.5,
     lastActivityAt: performance.now(),
@@ -212,6 +217,12 @@ export const DesktopOverlay: React.FC = () => {
         sim.prevPointerY = payload.pointerY;
         sim.pointerX = payload.pointerX;
         sim.pointerY = payload.pointerY;
+        if (payload.moved) {
+          sim.pointerVx = dx * 24;
+          sim.pointerVy = dy * 24;
+          sim.pointerTrail.push({ x: payload.pointerX, y: payload.pointerY });
+          if (sim.pointerTrail.length > 10) sim.pointerTrail.shift();
+        }
 
         sim.cat.x = payload.catX;
         sim.cat.y = payload.catY;
@@ -458,6 +469,27 @@ export const DesktopOverlay: React.FC = () => {
             };
 
             drawCat(ctx, renderCat, false);
+          }
+
+          sim.pointerVx *= Math.exp(-10 * dt);
+          sim.pointerVy *= Math.exp(-10 * dt);
+          const toyMargin = 48;
+          const toyOnDisplay =
+            sim.pointerX >= bounds.x - toyMargin &&
+            sim.pointerX <= bounds.x + bounds.width + toyMargin &&
+            sim.pointerY >= bounds.y - toyMargin &&
+            sim.pointerY <= bounds.y + bounds.height + toyMargin;
+          if (prefs.cursorToy && prefs.cursorToy !== 'default' && toyOnDisplay) {
+            drawCursorToy(ctx, {
+              toy: prefs.cursorToy,
+              x: sim.pointerX,
+              y: sim.pointerY,
+              vx: sim.pointerVx,
+              vy: sim.pointerVy,
+              time: timeSec,
+              trail: sim.pointerTrail,
+              isDark: false,
+            });
           }
 
           ctx.restore();

@@ -14,11 +14,13 @@ import {
   VolumeX,
 } from 'lucide-react';
 import { CAT_BREED_LIST } from '../cat/breeds';
+import { CURSOR_TOYS } from '../cat/cursorToys';
 import type { DesktopPrefs } from '../types';
 
 const INITIAL_PREFS: DesktopPrefs = {
   breedId: 'tabby',
   mode: 'companion',
+  cursorToy: 'laser',
   scale: 1.0,
   soundEnabled: true,
   volume: 0.65,
@@ -104,6 +106,32 @@ export const DesktopSettings: React.FC = () => {
                 <div className="settings-breed-text">
                   <div className="settings-breed-name">{b.name}</div>
                   <div className="settings-breed-tag">{b.tagline}</div>
+                </div>
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="settings-card">
+        <h2 className="settings-card-title">
+          <span>🔴</span>
+          Cursor Toy / Lure
+        </h2>
+        <div className="settings-breed-grid">
+          {CURSOR_TOYS.map((t) => {
+            const active = (prefs.cursorToy ?? 'laser') === t.id;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => update({ cursorToy: t.id })}
+                className={`settings-breed-btn ${active ? 'is-active' : ''}`}
+              >
+                <span className="text-base leading-none">{t.emoji}</span>
+                <div className="settings-breed-text">
+                  <div className="settings-breed-name">{t.name}</div>
+                  <div className="settings-breed-tag">{t.tagline}</div>
                 </div>
               </button>
             );
