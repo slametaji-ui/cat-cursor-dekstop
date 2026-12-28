@@ -125,6 +125,7 @@ The generated NSIS Setup Wizard (`Cat-Cursor-Setup-1.0.0.exe`) and unpacked exec
 
 ---
 
-## 📄 License
+## 📄 Release Notes & License
 
-See [build/license.txt](build/license.txt).
+- See [CHANGELOG.md](CHANGELOG.md) for full release notes (`v1.0.1`, `v1.0.0`).
+- See [build/license.txt](build/license.txt) for license details.
