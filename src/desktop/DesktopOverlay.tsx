@@ -70,8 +70,8 @@ export const DesktopOverlay: React.FC = () => {
       lookY: 0,
       leftPawLift: 0,
       rightPawLift: 0,
-      rollAngle: 0,
-      rollIntensity: 0,
+      scratchPhase: 0,
+      scratchIntensity: 0,
       dizzyIntensity: 0,
       napProgress: 0,
       purrIntensity: 0,
@@ -249,8 +249,8 @@ export const DesktopOverlay: React.FC = () => {
         });
       } else if (payload.type === 'wheel') {
         sim.lastActivityAt = now;
-        sim.cat.rollIntensity = 1;
-        sim.cat.rollAngle += payload.deltaY * 0.015;
+        sim.cat.scratchIntensity = 1;
+        sim.cat.scratchPhase += Math.max(0.8, Math.min(2.6, Math.abs(payload.deltaY) * 0.025));
       } else if (payload.type === 'treat-spawn') {
         sim.lastActivityAt = now;
         sim.treats.push(payload.treat);
@@ -329,7 +329,7 @@ export const DesktopOverlay: React.FC = () => {
       cat.facing += (cat.targetFacing - cat.facing) * Math.min(1, dt * 14);
 
       sim.pawTrailCooldown -= dt;
-      if (prefs.mode === 'companion' && speed > 160 && sim.pawTrailCooldown <= 0 && cat.rollIntensity < 0.2) {
+      if (prefs.mode === 'companion' && speed > 160 && sim.pawTrailCooldown <= 0 && cat.scratchIntensity < 0.2) {
         sim.pawTrailCooldown = 0.16;
         spawnParticle('paw', cat.x, cat.y + 24 * curScale, {
           rotation: Math.atan2(cat.vy, cat.vx) + Math.PI / 2,
@@ -357,7 +357,10 @@ export const DesktopOverlay: React.FC = () => {
 
       cat.leftPawLift = Math.max(0, cat.leftPawLift - dt * 4.5);
       cat.rightPawLift = Math.max(0, cat.rightPawLift - dt * 4.5);
-      cat.rollIntensity = Math.max(0, cat.rollIntensity - dt * 1.6);
+      if (cat.scratchIntensity > 0.05) {
+        cat.scratchPhase += dt * 15 * cat.scratchIntensity;
+      }
+      cat.scratchIntensity = Math.max(0, cat.scratchIntensity - dt * 1.45);
       cat.dizzyIntensity = Math.max(0, cat.dizzyIntensity - dt * 0.48);
       cat.purrIntensity = Math.max(0, cat.purrIntensity - dt * 0.55);
       cat.meowPulse = Math.max(0, cat.meowPulse - dt * 3.8);
@@ -443,8 +446,8 @@ export const DesktopOverlay: React.FC = () => {
               blinkAmount: sim.blinkAmount,
               leftPawLift: cat.leftPawLift,
               rightPawLift: cat.rightPawLift,
-              rollAngle: cat.rollAngle,
-              rollIntensity: cat.rollIntensity,
+              scratchPhase: cat.scratchPhase,
+              scratchIntensity: cat.scratchIntensity,
               dizzyIntensity: cat.dizzyIntensity,
               napProgress: cat.napProgress,
               purrIntensity: cat.purrIntensity,

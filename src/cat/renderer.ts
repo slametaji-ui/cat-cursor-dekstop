@@ -15,8 +15,8 @@ export interface CatRenderState {
   blinkAmount: number;
   leftPawLift: number;
   rightPawLift: number;
-  rollAngle: number;
-  rollIntensity: number;
+  scratchPhase: number;
+  scratchIntensity: number;
   dizzyIntensity: number;
   napProgress: number;
   purrIntensity: number;
@@ -267,6 +267,8 @@ interface LegParams {
   isFront: boolean;
   isFar: boolean;
   pawWaveLift: number;
+  scratchPhase: number;
+  scratchIntensity: number;
   napProgress: number;
   upperColor: string;
   pawColor: string;
@@ -304,9 +306,28 @@ function drawArticulatedLeg(ctx: CanvasRenderingContext2D, p: LegParams): void {
     footY -= p.pawWaveLift * 15;
   }
 
-  // Natural feline joint bend (front elbow slightly back, hind knee slightly forward)
-  const midX = (p.hipX + footX) * 0.5 + (p.isFront ? -2.2 : 2.6) + Math.max(0, sinP) * 2.0;
-  const midY = (p.hipY + footY) * 0.5 + (p.isFront ? 0.5 : -1.2);
+  // Upward scratching motion on scroll wheel (front paws alternate high up)
+  if (p.isFront && p.scratchIntensity > 0.02) {
+    const sPhase = p.scratchPhase + (p.isFar ? Math.PI : 0);
+    const scratchX = p.hipX + 19 + Math.cos(sPhase) * 5.5;
+    const scratchY = p.hipY - 17 + Math.sin(sPhase) * 12;
+    footX = footX * (1 - p.scratchIntensity) + scratchX * p.scratchIntensity;
+    footY = footY * (1 - p.scratchIntensity) + scratchY * p.scratchIntensity;
+  } else if (!p.isFront && p.scratchIntensity > 0.02) {
+    // Hind legs brace slightly forward on the ground while rearing up
+    const braceX = p.hipX + (p.isFar ? 4.5 : 1.5);
+    footX = footX * (1 - p.scratchIntensity) + braceX * p.scratchIntensity;
+    footY = footY * (1 - p.scratchIntensity) + groundY * p.scratchIntensity;
+  }
+
+  // Natural feline joint bend (front elbow slightly back/down while scratching, hind knee forward)
+  const midX =
+    (p.hipX + footX) * 0.5 +
+    (p.isFront ? -2.2 - p.scratchIntensity * 1.5 : 2.6) +
+    Math.max(0, sinP) * 2.0 * (1 - p.scratchIntensity);
+  const midY =
+    (p.hipY + footY) * 0.5 +
+    (p.isFront ? 0.5 + p.scratchIntensity * 3.5 : -1.2);
 
   ctx.save();
   ctx.lineCap = 'round';
@@ -329,10 +350,13 @@ function drawArticulatedLeg(ctx: CanvasRenderingContext2D, p: LegParams): void {
   ctx.stroke();
 
   // Soft oval paw
-  const pawTilt =
-    p.isFront && p.pawWaveLift > 0.1
-      ? -0.55 * p.pawWaveLift
-      : Math.max(-0.32, Math.min(0.32, cosP * 0.22 * p.walkMix));
+  const pawTilt = p.isFront
+    ? p.scratchIntensity > 0.15
+      ? (-0.75 + Math.sin(p.scratchPhase + (p.isFar ? Math.PI : 0)) * 0.25) * p.scratchIntensity
+      : p.pawWaveLift > 0.1
+        ? -0.55 * p.pawWaveLift
+        : Math.max(-0.32, Math.min(0.32, cosP * 0.22 * p.walkMix))
+    : Math.max(-0.32, Math.min(0.32, cosP * 0.22 * p.walkMix));
 
   ctx.translate(footX + 1.8, footY);
   ctx.rotate(pawTilt);
@@ -345,9 +369,12 @@ function drawArticulatedLeg(ctx: CanvasRenderingContext2D, p: LegParams): void {
   ctx.lineWidth = 1;
   ctx.stroke();
 
-  // Cute pink toe beans revealed when batting a paw!
-  if (p.isFront && p.pawWaveLift > 0.22) {
-    ctx.globalAlpha = Math.min(1, (p.pawWaveLift - 0.15) * 1.4);
+  // Cute pink toe beans revealed when batting or scratching upwards!
+  if (p.isFront && (p.pawWaveLift > 0.22 || p.scratchIntensity > 0.25)) {
+    ctx.globalAlpha = Math.min(
+      1,
+      Math.max((p.pawWaveLift - 0.15) * 1.4, (p.scratchIntensity - 0.2) * 1.2)
+    );
     ctx.fillStyle = p.pawPadColor;
     ctx.beginPath();
     ctx.arc(0.5, 0.8, 1.8, 0, Math.PI * 2);
@@ -379,8 +406,8 @@ export function drawCat(
     blinkAmount,
     leftPawLift,
     rightPawLift,
-    rollAngle,
-    rollIntensity,
+    scratchPhase,
+    scratchIntensity,
     dizzyIntensity,
     napProgress,
     purrIntensity,
@@ -402,98 +429,24 @@ export function drawCat(
   ctx.scale(scale, scale);
 
   // Ground shadow scaled to quadruped body length
-  const shadowRx = 33 + walkMix * 5 - rollIntensity * 7 + napProgress * 4;
+  const shadowRx = 33 + walkMix * 5 - scratchIntensity * 8 + napProgress * 4;
   const shadowY = 30.5 + napProgress * 1.5;
   ctx.fillStyle = isDark ? 'rgba(0, 0, 0, 0.45)' : 'rgba(15, 23, 42, 0.15)';
   drawRoundedEllipse(ctx, 0, shadowY, shadowRx, 8.5);
   ctx.fill();
 
-  // --- ROLLING BALL POSE (Scroll wheel) ---
-  if (rollIntensity > 0.15) {
-    ctx.save();
-    ctx.translate(0, 4);
-    ctx.rotate(rollAngle);
-
-    ctx.fillStyle = breed.coat;
-    ctx.beginPath();
-    ctx.arc(0, 0, 27, 0, Math.PI * 2);
-    ctx.fill();
-
-    if (breed.stripeColor) {
-      ctx.strokeStyle = breed.stripeColor;
-      ctx.lineWidth = 3.8;
-      ctx.lineCap = 'round';
-      for (let a = 0; a < 4; a++) {
-        const ang = (a * Math.PI) / 2;
-        ctx.beginPath();
-        ctx.arc(0, 0, 20, ang - 0.35, ang + 0.35);
-        ctx.stroke();
-      }
-    } else if (breed.patchColorA && breed.patchColorB) {
-      ctx.fillStyle = breed.patchColorA;
-      drawRoundedEllipse(ctx, -10, -9, 10, 7.5, 0.4);
-      ctx.fill();
-      ctx.fillStyle = breed.patchColorB;
-      drawRoundedEllipse(ctx, 10, 7, 9, 7.5, -0.5);
-      ctx.fill();
-    }
-
-    ctx.fillStyle = breed.pointsColor ?? breed.coat;
-    ctx.beginPath();
-    ctx.moveTo(-16, -19);
-    ctx.lineTo(-22, -31);
-    ctx.lineTo(-7, -24);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.beginPath();
-    ctx.moveTo(16, -19);
-    ctx.lineTo(22, -31);
-    ctx.lineTo(7, -24);
-    ctx.closePath();
-    ctx.fill();
-
-    ctx.strokeStyle = breed.pointsColor ?? breed.secondaryCoat;
-    ctx.lineWidth = 7.5;
-    ctx.lineCap = 'round';
-    ctx.beginPath();
-    ctx.arc(0, 0, 25, 0.4, Math.PI * 1.45);
-    ctx.stroke();
-
-    ctx.fillStyle = breed.belly;
-    drawRoundedEllipse(ctx, 0, 2, 13, 10);
-    ctx.fill();
-
-    ctx.strokeStyle = '#1e293b';
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(-5.5, -1, 3, Math.PI * 1.1, Math.PI * 1.9);
-    ctx.stroke();
-    ctx.beginPath();
-    ctx.arc(5.5, -1, 3, Math.PI * 1.1, Math.PI * 1.9);
-    ctx.stroke();
-
-    ctx.fillStyle = breed.nose;
-    ctx.beginPath();
-    ctx.arc(0, 3, 2.2, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.restore();
-    ctx.restore();
-    return;
-  }
-
   // Smooth horizontal turn-around scaling (`facing` in [-1, 1])
   const facingSign = facing >= 0 ? 1 : -1;
   const turnSquash = Math.max(0.32, Math.abs(facing));
   const bodyBob =
-    walkMix * Math.abs(Math.sin(trottingPhase)) * -3.2 +
-    napProgress * 8.5 +
+    walkMix * Math.abs(Math.sin(trottingPhase)) * -3.2 * (1 - scratchIntensity) +
+    napProgress * 8.5 * (1 - scratchIntensity) +
     (purrIntensity > 0.2 ? Math.sin(time * 16) * 0.6 : 0);
   const bodyPitch =
     (Math.sin(trottingPhase) * 0.06 * walkMix +
       Math.max(-0.18, Math.min(0.18, vy * 0.00035)) * facingSign) *
-    (1 - napProgress);
+    (1 - napProgress) *
+    (1 - scratchIntensity);
 
   ctx.scale(facingSign * turnSquash * squashX, squashY);
   ctx.translate(0, bodyBob);
@@ -511,9 +464,39 @@ export function drawCat(
     breed.pointsColor ?? (breed.id === 'tuxedo' ? '#ffffff' : breed.belly);
   const farPaw = shadeHex(basePaw, 0.9);
 
-  // --- 1. ARTICULATED S-WAVE TAIL (anchored at rear hip) ---
-  const tailSpeed = purrIntensity > 0.2 ? 6.5 : walkMix > 0.2 ? 7.5 : 2.4;
-  const tailAmp = napProgress > 0.5 ? 2 : purrIntensity > 0.2 ? 10 : 7;
+  // --- 1. FAR HIND LEG (stays planted on ground while rearing up to scratch) ---
+  drawArticulatedLeg(ctx, {
+    hipX: -16,
+    hipY: 11,
+    phase: phaseBackFar,
+    walkMix: walkMix * (1 - scratchIntensity),
+    gallopMix: gallopMix * (1 - scratchIntensity),
+    isFront: false,
+    isFar: true,
+    pawWaveLift: 0,
+    scratchPhase,
+    scratchIntensity,
+    napProgress: napProgress * (1 - scratchIntensity),
+    upperColor: farLegCoat,
+    pawColor: farPaw,
+    pawPadColor: breed.pawPad,
+    isDark,
+  });
+
+  // --- REAR-HIP PIVOT FOR REARING UP WHEN SCRATCHING ---
+  const rearPivotX = -14;
+  const rearPivotY = 12;
+  const scratchRearPitch = -0.64 * scratchIntensity;
+
+  ctx.save();
+  ctx.translate(rearPivotX, rearPivotY);
+  ctx.rotate(scratchRearPitch);
+  ctx.translate(-rearPivotX, -rearPivotY);
+
+  // --- 2. ARTICULATED S-WAVE TAIL (anchored at rear hip) ---
+  const tailSpeed =
+    scratchIntensity > 0.2 ? 9.5 : purrIntensity > 0.2 ? 6.5 : walkMix > 0.2 ? 7.5 : 2.4;
+  const tailAmp = napProgress > 0.5 ? 2 : purrIntensity > 0.2 || scratchIntensity > 0.2 ? 10 : 7;
   const tailWaveA = Math.sin(time * tailSpeed) * tailAmp;
   const tailWaveB = Math.cos(time * tailSpeed - 0.8) * tailAmp * 1.2;
 
@@ -522,53 +505,37 @@ export function drawCat(
   ctx.strokeStyle = breed.pointsColor ?? breed.coat;
   ctx.lineWidth = 8.5;
   ctx.beginPath();
-  if (napProgress > 0.5) {
+  if (napProgress > 0.5 && scratchIntensity < 0.2) {
     // Cozy wrapped tail around front when napping
     ctx.moveTo(-21, 14);
     ctx.bezierCurveTo(-34, 24, -10, 32, 16, 26);
   } else {
     const tailTipX = -38 - walkMix * 6 + tailWaveB * 0.35;
-    const tailTipY = -16 + walkMix * 10 + tailWaveA;
+    const tailTipY = -16 + walkMix * 10 + scratchIntensity * 14 + tailWaveA;
     ctx.moveTo(-21, 4);
     ctx.bezierCurveTo(
       -34,
       3 + tailWaveA * 0.35,
       -40 + tailWaveB * 0.4,
-      -9 + tailWaveA * 0.6,
+      -9 + tailWaveA * 0.6 + scratchIntensity * 8,
       tailTipX,
       tailTipY
     );
   }
   ctx.stroke();
 
-  // Tail tip accent (Tuxedo / Snowball / Siamese)
-  if ((breed.id === 'tuxedo' || breed.id === 'snowball') && napProgress <= 0.5) {
+  // Tail tip accent (Tuxedo / Snowball)
+  if ((breed.id === 'tuxedo' || breed.id === 'snowball') && (napProgress <= 0.5 || scratchIntensity >= 0.2)) {
     ctx.fillStyle = '#ffffff';
     const tailTipX = -38 - walkMix * 6 + tailWaveB * 0.35;
-    const tailTipY = -16 + walkMix * 10 + tailWaveA;
+    const tailTipY = -16 + walkMix * 10 + scratchIntensity * 14 + tailWaveA;
     ctx.beginPath();
     ctx.arc(tailTipX, tailTipY, 4.4, 0, Math.PI * 2);
     ctx.fill();
   }
   ctx.restore();
 
-  // --- 2. FAR-SIDE LEGS (behind torso for 2.5D depth) ---
-  drawArticulatedLeg(ctx, {
-    hipX: -16,
-    hipY: 11,
-    phase: phaseBackFar,
-    walkMix,
-    gallopMix,
-    isFront: false,
-    isFar: true,
-    pawWaveLift: 0,
-    napProgress,
-    upperColor: farLegCoat,
-    pawColor: farPaw,
-    pawPadColor: breed.pawPad,
-    isDark,
-  });
-
+  // --- 3. FAR FRONT LEG (reaches up to scratch!) ---
   drawArticulatedLeg(ctx, {
     hipX: 14,
     hipY: 10,
@@ -578,7 +545,9 @@ export function drawCat(
     isFront: true,
     isFar: true,
     pawWaveLift: rightPawLift,
-    napProgress,
+    scratchPhase,
+    scratchIntensity,
+    napProgress: napProgress * (1 - scratchIntensity),
     upperColor: farLegCoat,
     pawColor: farPaw,
     pawPadColor: breed.pawPad,
@@ -647,23 +616,7 @@ export function drawCat(
 
   ctx.restore();
 
-  // --- 4. NEAR-SIDE LEGS (in front of torso) ---
-  drawArticulatedLeg(ctx, {
-    hipX: -15,
-    hipY: 11,
-    phase: phaseBackNear,
-    walkMix,
-    gallopMix,
-    isFront: false,
-    isFar: false,
-    pawWaveLift: 0,
-    napProgress,
-    upperColor: nearLegCoat,
-    pawColor: basePaw,
-    pawPadColor: breed.pawPad,
-    isDark,
-  });
-
+  // --- 4. NEAR FRONT LEG (in front of torso, reaches up to scratch) ---
   drawArticulatedLeg(ctx, {
     hipX: 15,
     hipY: 10,
@@ -673,7 +626,9 @@ export function drawCat(
     isFront: true,
     isFar: false,
     pawWaveLift: leftPawLift,
-    napProgress,
+    scratchPhase,
+    scratchIntensity,
+    napProgress: napProgress * (1 - scratchIntensity),
     upperColor: nearLegCoat,
     pawColor: basePaw,
     pawPadColor: breed.pawPad,
@@ -681,7 +636,7 @@ export function drawCat(
   });
 
   // --- 5. COLLAR & GOLDEN BELL (around neck) ---
-  if (napProgress < 0.85) {
+  if (napProgress < 0.85 || scratchIntensity > 0.2) {
     ctx.save();
     ctx.translate(18, -1);
     ctx.rotate(-0.42);
@@ -694,7 +649,7 @@ export function drawCat(
     ctx.stroke();
 
     const bellSwing =
-      Math.sin(time * 9) * Math.min(2.4, speed * 0.008 + meowPulse * 2.5);
+      Math.sin(time * 9) * Math.min(2.4, speed * 0.008 + meowPulse * 2.5 + scratchIntensity * 1.5);
     ctx.fillStyle = breed.bell;
     ctx.beginPath();
     ctx.arc(4 + bellSwing, 5.5, 3.8, 0, Math.PI * 2);
@@ -708,13 +663,14 @@ export function drawCat(
 
   // --- 6. EXPRESSIVE 3/4 HEAD ---
   const headBob =
-    napProgress > 0.5
+    napProgress > 0.5 && scratchIntensity < 0.2
       ? napProgress * 9
-      : Math.sin(trottingPhase) * 1.4 * walkMix + Math.sin(time * 3.1) * 0.7;
+      : Math.sin(trottingPhase) * 1.4 * walkMix * (1 - scratchIntensity) + Math.sin(time * 3.1) * 0.7;
   const headTilt =
     dizzyIntensity > 0.1
       ? Math.sin(time * 11) * 0.2 * dizzyIntensity
-      : Math.max(-0.18, Math.min(0.18, lookY * 0.14)) * (1 - napProgress);
+      : Math.max(-0.18, Math.min(0.18, lookY * 0.14)) * (1 - napProgress) +
+        0.24 * scratchIntensity;
 
   ctx.save();
   ctx.translate(22 - napProgress * 3, -12 + headBob);
@@ -955,5 +911,45 @@ export function drawCat(
   }
 
   ctx.restore(); // end head
+
+  // --- 7. PLAYFUL UPWARD CLAW-SWIPE LINES WHEN SCRATCHING ---
+  if (scratchIntensity > 0.18) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(0.9, scratchIntensity * 0.9);
+    ctx.strokeStyle = isDark ? 'rgba(253, 186, 116, 0.9)' : 'rgba(249, 115, 22, 0.78)';
+    ctx.lineWidth = 2.2;
+    ctx.lineCap = 'round';
+    const swipeOffset = Math.sin(scratchPhase) * 5;
+    for (let i = 0; i < 3; i++) {
+      const sy = -18 + i * 5.5 + swipeOffset * (i % 2 === 0 ? 1 : -0.8);
+      ctx.beginPath();
+      ctx.moveTo(41 + i * 2.5, sy - 6);
+      ctx.quadraticCurveTo(47 + i * 2.5, sy, 43 + i * 2.5, sy + 7);
+      ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  ctx.restore(); // end rear-hip pivot
+
+  // --- 8. NEAR HIND LEG (planted on ground in front of hip) ---
+  drawArticulatedLeg(ctx, {
+    hipX: -15,
+    hipY: 11,
+    phase: phaseBackNear,
+    walkMix: walkMix * (1 - scratchIntensity),
+    gallopMix: gallopMix * (1 - scratchIntensity),
+    isFront: false,
+    isFar: false,
+    pawWaveLift: 0,
+    scratchPhase,
+    scratchIntensity,
+    napProgress: napProgress * (1 - scratchIntensity),
+    upperColor: nearLegCoat,
+    pawColor: basePaw,
+    pawPadColor: breed.pawPad,
+    isDark,
+  });
+
   ctx.restore(); // end cat
 }

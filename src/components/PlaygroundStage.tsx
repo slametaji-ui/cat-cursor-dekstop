@@ -121,8 +121,8 @@ export const PlaygroundStage: React.FC<PlaygroundStageProps> = ({
       lookY: 0,
       leftPawLift: 0,
       rightPawLift: 0,
-      rollAngle: 0,
-      rollIntensity: 0,
+      scratchPhase: 0,
+      scratchIntensity: 0,
       dizzyIntensity: 0,
       napProgress: 0,
       purrIntensity: 0,
@@ -365,7 +365,7 @@ export const PlaygroundStage: React.FC<PlaygroundStageProps> = ({
 
       // Paw print trail when trotting fast in companion mode
       sim.pawTrailCooldown -= dt;
-      if (curMode === 'companion' && speed > 140 && sim.pawTrailCooldown <= 0 && cat.rollIntensity < 0.2) {
+      if (curMode === 'companion' && speed > 140 && sim.pawTrailCooldown <= 0 && cat.scratchIntensity < 0.2) {
         sim.pawTrailCooldown = 0.14;
         spawnParticle('paw', cat.x, cat.y + 26 * curScale, {
           rotation: Math.atan2(cat.vy, cat.vx) + Math.PI / 2,
@@ -462,7 +462,10 @@ export const PlaygroundStage: React.FC<PlaygroundStageProps> = ({
       // --- 4. Decay Reaction Timers ---
       cat.leftPawLift = Math.max(0, cat.leftPawLift - dt * 4.5);
       cat.rightPawLift = Math.max(0, cat.rightPawLift - dt * 4.5);
-      cat.rollIntensity = Math.max(0, cat.rollIntensity - dt * 1.6);
+      if (cat.scratchIntensity > 0.05) {
+        cat.scratchPhase += dt * 15 * cat.scratchIntensity;
+      }
+      cat.scratchIntensity = Math.max(0, cat.scratchIntensity - dt * 1.45);
       cat.dizzyIntensity = Math.max(0, cat.dizzyIntensity - dt * 0.48);
       cat.purrIntensity = Math.max(0, cat.purrIntensity - dt * 0.55);
       cat.meowPulse = Math.max(0, cat.meowPulse - dt * 3.8);
@@ -494,7 +497,7 @@ export const PlaygroundStage: React.FC<PlaygroundStageProps> = ({
       // --- 5. Update Mood State ---
       let mood: CatMood = 'idle';
       if (cat.dizzyIntensity > 0.25) mood = 'dizzy';
-      else if (cat.rollIntensity > 0.2) mood = 'rolling';
+      else if (cat.scratchIntensity > 0.2) mood = 'rolling';
       else if (sim.draggingAnything || sim.draggingYarn) mood = 'dragging';
       else if (cat.leftPawLift > 0.25) mood = 'left_click';
       else if (cat.rightPawLift > 0.25) mood = 'right_click';
@@ -569,8 +572,8 @@ export const PlaygroundStage: React.FC<PlaygroundStageProps> = ({
             blinkAmount: sim.blinkAmount,
             leftPawLift: cat.leftPawLift,
             rightPawLift: cat.rightPawLift,
-            rollAngle: cat.rollAngle,
-            rollIntensity: cat.rollIntensity,
+            scratchPhase: cat.scratchPhase,
+            scratchIntensity: cat.scratchIntensity,
             dizzyIntensity: cat.dizzyIntensity,
             napProgress: cat.napProgress,
             purrIntensity: cat.purrIntensity,
@@ -723,8 +726,8 @@ export const PlaygroundStage: React.FC<PlaygroundStageProps> = ({
   const handleWheel = (e: React.WheelEvent<HTMLDivElement>) => {
     const sim = simRef.current;
     sim.lastActivityAt = performance.now();
-    sim.cat.rollIntensity = 1;
-    sim.cat.rollAngle += (e.deltaY || e.deltaX) * 0.015;
+    sim.cat.scratchIntensity = 1;
+    sim.cat.scratchPhase += Math.max(0.8, Math.min(2.6, Math.abs(e.deltaY || e.deltaX) * 0.025));
   };
 
   const handleCardPointerDown = (
@@ -775,7 +778,7 @@ export const PlaygroundStage: React.FC<PlaygroundStageProps> = ({
       {/* Subtle Top Instruction Chips */}
       <div className="stage-hints">
         <span className="hint-chip">Left / Right Click: Paw Tap</span>
-        <span className="hint-chip">Scroll: Roll Ball</span>
+        <span className="hint-chip">Scroll: Scratch Up</span>
         <span className="hint-chip">Shake Mouse: Dizzy</span>
         <span className="hint-chip">Double-Click: Purr</span>
         <span className="hint-chip">Wait 4s: Nap</span>

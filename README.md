@@ -12,7 +12,7 @@ An interactive 4-legged animated cat companion that follows your mouse cursor, r
   - **6 Cat Coats:** `Oyen Tabby`, `Tuxedo`, `Calico`, `Midnight`, `Siamese`, and `Snowball`.
 - **Contextual Reactions**
   - **Left / Right Click:** Lifts the corresponding front paw with pink toe beans and click ripple effects.
-  - **Mouse Wheel Scroll:** Curls into a fluffy ball and rolls proportionally to scroll speed.
+  - **Mouse Wheel Scroll:** Rears up on hind legs and scratches upwards rapidly with alternating front paws.
   - **Fast Mouse Shake:** Enters a dizzy state with spiral eyes and orbiting stars.
   - **Double-Click / Petting:** Purrs happily with crescent eyes and floating hearts.
   - **Idle (4 seconds):** Curls into a sleeping loaf with soft breathing and `Zzz` bubbles.
@@ -117,7 +117,7 @@ The generated NSIS Setup Wizard (`Cat-Cursor-Setup-1.0.0.exe`) and unpacked exec
 | --- | --- |
 | `Ctrl + Shift + C` | Show / hide the desktop cat overlay |
 | Left / Right Click | Lift left or right front paw + ripple |
-| Mouse Wheel | Roll into a spinning ball |
+| Mouse Wheel | Rear up and scratch upwards |
 | Shake Mouse Rapidly | Trigger dizzy stars & spiral eyes |
 | Double-Click (Web) | Purr with floating hearts |
 | Idle for 4 seconds | Curl up and take a nap (`Zzz`) |

@@ -34,7 +34,7 @@ const MOOD_LABELS: Record<CatMood, { label: string; emoji: string }> = {
   moving: { label: 'Trotting', emoji: '🐾' },
   left_click: { label: 'Left Paw!', emoji: '🐾' },
   right_click: { label: 'Right Paw!', emoji: '✨' },
-  rolling: { label: 'Rolling!', emoji: '🌀' },
+  rolling: { label: 'Scratching!', emoji: '🐾' },
   dizzy: { label: 'Dizzy!!', emoji: '💫' },
   napping: { label: 'Napping...', emoji: '💤' },
   purring: { label: 'Purring ♥', emoji: '😻' },
