@@ -3,6 +3,7 @@
 An interactive 4-legged animated cat companion that follows your mouse cursor, reacts to clicks, scrolling, and movement, and runs either as a **Windows multi-monitor desktop overlay (Electron)** or an **interactive web playground (React + TypeScript + HTML5 Canvas)**.
 
 ---
+<img width="439" height="644" alt="image" src="https://github.com/user-attachments/assets/ced7c2b5-2c5e-485d-bdc9-01c5b54a9503" />
 
 ## ✨ Features
 
